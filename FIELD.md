@@ -1,6 +1,8 @@
 # CIVIC EYE field evaluation
 
-## Current release assessment · civic-11
+The optional offline benchmark and contact sheet scripts use Pillow in a separate development environment. Use a security-reviewed release with trusted fixtures only. Pillow is excluded from the server runtime.
+
+## Current release assessment Â· civic-11
 
 Supervised pilot only. The masked report (local file `data/repairs/masked-v11/index.html`) covers the 12 of 110 tickets passing the site gate. Six failed local visibility checks. Of the other six, two were suggested resolved, one partial, one unresolved and two inconclusive. This is below the previous four resolved suggestions. No cases were closed. Both Gemini 3.1 Flash-Lite and Groq Qwen served assessments. The providers disagreed about the sidewalk at AHZ9XR across runs. Quota and network failures required retries.
 
@@ -10,7 +12,7 @@ Run `npm run test:lighting` after the local field benchmark with lookalike fixtu
 
 For authorized reruns only, use the reviewed masked-v11 files with the pinned manifest. In the test shell set AI_VISION_MODEL to gemini-3.1-flash-lite and AI_FALLBACK_ENABLED to true. Run `node_modules/.bin/tsx tests/masked.ts` and the same command with `--reverse`. Use `--resume` for a transport interruption. Run `node tests/masked-report.mjs` locally to render both results. The masks are specific to these files. Do not reuse on new inputs.
 
-## Historical assessment · civic-9
+## Historical assessment Â· civic-9
 
 Masked results (local file `data/repairs/masked-v9/index.html`) from Gemini 3.1 Flash-Lite include four resolved suggestions, one partial and seven inconclusive among twelve site matches. Six pairs were withheld locally. Two failed provider requests succeeded on retry across the forward and reverse runs. The four reversed controls yielded two partial and two inconclusive results, including one local rejection and one order-check rejection. Partial suggestions in reversed cases are a known error. The target of eleven reliable repairs was not met. Use `--resume` with an interrupted Flash-Lite test to retain completed provider assessments.
 
@@ -22,9 +24,9 @@ Civic-9 requires an additional vision request for each proposed resolution. It p
 
 The civic-9 experiment disabled backup and used Gemini 3.1 Flash-Lite.
 
-## Historical site evaluation · civic-7
+## Historical site evaluation Â· civic-7
 
-**Release decision — keep this build in a supervised pilot.** The new check blocks many unsafe comparisons but only 12 of 110 real pairs advanced. A site match is a prerequisite for AI verification. It does not establish resolution.
+**Release decision â€” keep this build in a supervised pilot.** The new check blocks many unsafe comparisons but only 12 of 110 real pairs advanced. A site match is a prerequisite for AI verification. It does not establish resolution.
 
 ## Evidence and limits
 
@@ -73,7 +75,7 @@ The second pass reran all cases eligible for the new check, reused the saved mea
 Use npm run test:repairs for a full recomputation. With the reviewed local files, npm run test:perspective runs the candidate and lookalike checks and verifies the policy through a simulated optimistic provider. The simulated findings are excluded from live outcome statistics.
 
 
-## Historical masked repair evaluation · civic-7
+## Historical masked repair evaluation Â· civic-7
 
 Open the masked assessment report (local file `data/repairs/masked/index.html`). The 110 local comparisons produced 12 site matches. An authorized evaluation of those 12 used per-image opaque masks covering people, plates and identifying details. The test verifies the reviewed manifest and file hashes before sending. The original files are used only for local geometry. This masking recipe is specific to this evaluation and does not automatically anonymize new citizen uploads.
 

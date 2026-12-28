@@ -4,7 +4,7 @@ Use one Linux x86-64 instance behind HTTPS with a private MySQL 8 database and p
 
 ## Prepare the release
 
-Use a private copy of the source. Keep the development .env, sample accounts, media and database off the host. The build requires the [DISK and LightGlue model](https://github.com/fabio-sim/LightGlue-ONNX/releases/download/v2.0/disk_lightglue_pipeline.onnx) at `data/disk.onnx`. The image checks its SHA-256 digest and loads it before completing the build. Review model licensing before distribution.
+Use a private copy of the source. Keep the development .env, sample accounts, media and database off the host. The container build downloads the [DISK and LightGlue model](https://github.com/fabio-sim/LightGlue-ONNX/releases/download/v2.0/disk_lightglue_pipeline.onnx) to `data/disk.onnx`. The image checks its SHA-256 digest and loads it before completing the build. Review model licensing before distribution.
 
 Run these checks from the full development checkout with the local test database, sample fixtures, Chrome and vision dependencies installed. Run browser checks one at a time. They share local ports. Both recovery checks simulate delivery.
 
