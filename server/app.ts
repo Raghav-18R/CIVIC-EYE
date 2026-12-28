@@ -19,11 +19,16 @@ import jwt from "jsonwebtoken";
 import { z } from "zod";
 import multer from "multer";
 import sharp from "sharp";
-import { mkdir, writeFile, unlink } from "node:fs/promises";
+import {
+  saveMedia,
+  removeMedia,
+  fetchMedia,
+  withMedia,
+  remote,
+} from "./storage";
 import { randomUUID, createHash } from "node:crypto";
 import { resolve } from "node:path";
 import {
-  folder,
   pathFor,
   configured,
   isGemini,
@@ -49,7 +54,10 @@ type Handler = (r: Request, s: Response, n: NextFunction) => Promise<unknown>;
 const run = (fn: Handler) => (r: Request, s: Response, n: NextFunction) => {
   fn(r, s, n).catch(n);
 };
-const origin = process.env.WEB_ORIGIN || "http://localhost:5174";
+const origin =
+  process.env.WEB_ORIGIN ||
+  process.env.RENDER_EXTERNAL_URL ||
+  "http://localhost:5174";
 const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
@@ -108,7 +116,7 @@ if (process.env.NODE_ENV === "production") {
   );
 }
 app.get(
-  "/readyz",
+  ["/readyz", "/healthz"],
   run(async (_, s) => {
     await db.$queryRaw`SELECT 1`;
     s.json({ ready: true });
@@ -340,9 +348,8 @@ app.post(
         b.length > 44)
     ))
       return fail(400, "Unsupported media");
-    await mkdir(folder, { recursive: true });
     const path = randomUUID();
-    await writeFile(resolve(folder, path), b, { flag: "wx", mode: 0o600 });
+    await saveMedia(path, b);
     const asset = await db.evidenceAsset
       .create({
         data: {
@@ -358,7 +365,7 @@ app.post(
         },
       })
       .catch(async (error) => {
-        await unlink(resolve(folder, path)).catch(() =>
+        await removeMedia(path).catch(() =>
           console.warn("Failed to clean up unlinked upload"),
         );
         throw error;
@@ -377,9 +384,9 @@ app.get(
       (s.locals.user.role === "CITIZEN" || (!a.reportId && !a.verificationId))
     )
       return fail(403, "Private evidence");
-    s.set("X-Content-Type-Options", "nosniff")
-      .type(a.mimeType)
-      .sendFile(pathFor(a));
+    s.set("X-Content-Type-Options", "nosniff").type(a.mimeType);
+    if (remote()) s.send(await fetchMedia(a));
+    else s.sendFile(pathFor(a));
   }),
 );
 const ids = z
@@ -444,21 +451,21 @@ app.post(
     const photos = await owned(owner, d.evidence, isGemini());
     if (!configured())
       return fail(503, "Vision disabled. Review the report manually.");
-    const value = await classify(d.description, photos, d.backupConsent).catch(
-      (e) => {
-        if (e.message === "Daily AI quota reached")
-          return fail(
-            429,
-            "Daily AI quota reached. You can still review and submit manually.",
-          );
-        if (e.message === "Provider HTTP 429")
-          return fail(
-            429,
-            "AI rate limit reached. Review manually or try later.",
-          );
-        return fail(503, "Analysis unavailable. Review manually.");
-      },
-    );
+    const value = await withMedia(photos, (files) =>
+      classify(d.description, files, d.backupConsent),
+    ).catch((e) => {
+      if (e.message === "Daily AI quota reached")
+        return fail(
+          429,
+          "Daily AI quota reached. You can still review and submit manually.",
+        );
+      if (e.message === "Provider HTTP 429")
+        return fail(
+          429,
+          "AI rate limit reached. Review manually or try later.",
+        );
+      return fail(503, "Analysis unavailable. Review manually.");
+    });
     const analysisId = randomUUID();
     analyses.set(analysisId, { owner, input: JSON.stringify(d), value });
     setTimeout(() => analyses.delete(analysisId), 1800000).unref();
@@ -1007,12 +1014,14 @@ app.post(
       const m = a.metadata as Prisma.JsonObject;
       return m?.backupConsent === true || m?.synthetic === true;
     });
-    const result = await compare(
-      before,
-      after,
-      c.category,
-      allowed.length > 0,
-      backupConsent,
+    const result = await withMedia([...before, ...after], (files) =>
+      compare(
+        files.slice(0, before.length),
+        files.slice(before.length),
+        c.category,
+        allowed.length > 0,
+        backupConsent,
+      ),
     );
     const v = await db.$transaction(async (t) => {
       await transition(
@@ -1147,6 +1156,8 @@ export async function expireDrafts() {
       (await db.evidenceAsset.deleteMany({ where: { ...where, id: a.id } }))
         .count
     )
-      await unlink(pathFor(a)).catch(() => {});
+      await removeMedia(a.path).catch(() =>
+        console.warn("Draft cleanup failed", a.path),
+      );
   }
 }

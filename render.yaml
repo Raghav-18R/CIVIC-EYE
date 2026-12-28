@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: civic-eye
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /healthz
+    autoDeployTrigger: "off"
+    dockerCommand: node server/host.mjs
+    envVars:
+      - key: JWT_SECRET
+        generateValue: true
+      - key: VITE_CLOUD_MEDIA
+        value: "true"
+      - key: MEDIA_STORE
+        value: cloudinary
+      - key: NODE_OPTIONS
+        value: "--max-old-space-size=160"
+      - key: DATABASE_URL
+        sync: false
+      - key: CLOUDINARY_URL
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: RESET_FROM_EMAIL
+        sync: false

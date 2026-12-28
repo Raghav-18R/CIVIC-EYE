@@ -297,7 +297,7 @@ it("checks framing, landmark conflicts, poor quality and true repair controls fr
       [fixture("repaired"), fixture("elsewhere")],
     ),
   ).toBeTruthy();
-}, 45000);
+}, 150000);
 it("submits Gemini media with an explicit schema and safely handles quota exhaustion", async () => {
   const a = await account();
   const photo = await db.evidenceAsset.findUniqueOrThrow({

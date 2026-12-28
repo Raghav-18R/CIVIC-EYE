@@ -11,6 +11,7 @@ const live = samples && process.argv.includes("--live");
 const recoveryTest = process.argv.includes("--recovery");
 const inbox = new Map<string, string>();
 if (recoveryTest) {
+  process.env.BREVO_API_KEY = "";
   process.env.GMAIL_USER = "";
   process.env.GMAIL_APP_PASSWORD = "";
   if (process.argv.includes("--gmail")) {

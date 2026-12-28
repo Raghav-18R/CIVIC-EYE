@@ -1,0 +1,7 @@
+{$SITE_HOST} {
+    encode gzip
+    request_body {
+        max_size 100MB
+    }
+    reverse_proxy app:8799
+}

@@ -1,9 +1,11 @@
-﻿import { app, db, expireDrafts } from "./app";
+import { app, db, expireDrafts } from "./app";
 import { checkDeployment } from "./production";
 import { register } from "./registration";
 import { access, constants, mkdir } from "node:fs/promises";
 import { folder } from "./intelligence";
 import { resetMailer } from "./reset-mail";
+if (process.env.RENDER === "true")
+  process.env.WEB_ORIGIN ||= process.env.RENDER_EXTERNAL_URL;
 checkDeployment(process.env);
 if (process.env.NODE_ENV === "production") {
   await access("dist/index.html", constants.R_OK);

@@ -312,7 +312,8 @@ function Files({ items }: { items: any[] }) {
 }
 const photos = (
   <label>
-    Photos · JPEG, PNG or WebP · 12 MB each
+    Photos · JPEG, PNG or WebP ·{" "}
+    {import.meta.env.VITE_CLOUD_MEDIA === "true" ? "9" : "12"} MiB each
     <input
       required
       multiple

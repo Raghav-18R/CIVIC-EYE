@@ -66,3 +66,35 @@ WHERE id='REVIEWED_ID' AND email='VERIFIED_EMAIL' AND role='CITIZEN';
 2. Confirm /readyz returns HTTP 200. It checks database connectivity. Test real mail delivery to a controlled mailbox, mobile location and camera permissions, a report, a duplicate link, review of a repair, a citizen challenge and access denial from another account. Confirm AI provider status as a reviewer after an approved test. Keep final decisions with human reviewers. Field matching has limited coverage and no validated real-world false-resolution rate.
 3. Restart the instance and confirm evidence survives. Schedule coordinated database and media backups, rehearse restoration, define evidence retention and monitor disk, memory, errors, mail failures and AI quotas. DRAFT_HOURS applies to abandoned drafts only.
 4. Before updates save a matching database and media snapshot and retain the prior image. If checks fail, stop writes, restore compatible data and the prior image, then repeat the smoke checks before reopening.
+
+## Single-host Docker Compose option
+
+Use a clean checkout with the verified model at `data/disk.onnx`. Set up DNS pointing to the server and allow inbound TCP 80 and 443. Keep ports 3306 and 8799 private. Check that the Docker subnet 172.29.94.0/28 is free. The trusted gateway address in compose.yaml must match the gateway's container IP.
+
+Create an owner-only file outside the checkout at /etc/civic/compose.env. Use SITE_HOST (hostname only), DB_PASSWORD, DB_ROOT_PASSWORD, JWT_SECRET, GMAIL_USER and GMAIL_APP_PASSWORD. Generate independent random hexadecimal values for the three server secrets. Use the optional AI settings above only after verifying provider billing and consent. Do not use the development .env. Never print rendered Compose configuration containing real credentials.
+
+```sh
+docker compose --env-file /etc/civic/compose.env config --quiet
+docker compose --env-file /etc/civic/compose.env build migrate
+docker compose --env-file /etc/civic/compose.env up -d app
+docker compose --env-file /etc/civic/compose.env ps -a
+```
+
+The migration service exits after initializing MySQL. Confirm that it exited successfully and the app is healthy before starting the gateway. Restrict ingress during first reviewer setup. The default Compose database user owns the application schema. For a larger rollout, separate migration and runtime database privileges.
+
+```sh
+docker compose --env-file /etc/civic/compose.env up -d gateway
+```
+
+Check /readyz over public HTTPS, complete the launch checklist above and verify backups. Preserve the named volumes during upgrades. ARM deployment requires a native image build and smoke test.
+
+## Render free pilot
+
+The [Render blueprint](render.yaml) builds one Docker web service. Express serves the production UI and API under one HTTPS origin. Render assigns the hostname. No separate frontend account is needed. The free instance can sleep and its filesystem is disposable. Treat this as a small supervised pilot until memory, storage and delivery tests pass on the host.
+
+1. Create an empty TiDB Cloud Starter database with zero spending limit. Use the Prisma MySQL connection string with URL-encoded credentials, `sslaccept=strict` and a small pool such as `connection_limit=3`. Keep the provider hostname so certificate validation works. Never use the development database.
+2. Use a separate Cloudinary environment for evidence. Supply CLOUDINARY_URL as a server secret. The server stores raw authenticated assets under `civic-eye/`, checks downloaded bytes against the stored SHA-256 digest and removes temporary analysis copies. Uploads on this path are capped at 9 MiB each. Verify unauthenticated downloads fail and inspect provider retention and backups before collecting reports.
+3. Verify a sender with Brevo and supply BREVO_API_KEY and RESET_FROM_EMAIL. The HTTPS email API takes precedence over SMTP. Test a reset to a controlled inbox and check that the reset fragment survives email delivery. Do not set Gmail credentials on Render.
+4. Create a free Blueprint from this repository and supply the four secrets only through Render settings. Inspect the plan before applying it. The Docker build downloads the pinned vision model and verifies its digest. Startup applies database migrations and checks storage configuration, database access and model loading. Inspect logs for failures. Do not share raw logs or secret values.
+5. Keep live AI off until spending caps and provider consent are confirmed. Add the server-side AI settings described above only after those checks. Review the assigned URL and use a controlled reviewer account as described above. Verify the site's actual proxy chain before enabling TRUSTED_PROXY. Monitor usage and avoid public promotion until access controls, password recovery, file persistence after redeploy and resource use under load have been tested.
+6. The blueprint disables automatic deployments. Review each update and deploy the tested commit explicitly. Maintain independent database and media backups. If a quota is reached, suspend new submissions instead of upgrading automatically.

@@ -6,12 +6,15 @@ from functools import lru_cache
 @lru_cache(maxsize=1)
 def model():
     import onnxruntime as ort
-    weights=pathlib.Path("data/disk.onnx").read_bytes()
-    if hashlib.sha256(weights).hexdigest()!="23300fb62b76bca5639e61ec6b7f8579757f49b15c5fe70d93fb1f403d93c6d3":
+    weights=pathlib.Path("data/disk.onnx")
+    with weights.open("rb") as stream: digest=hashlib.file_digest(stream,"sha256").hexdigest()
+    if digest!="23300fb62b76bca5639e61ec6b7f8579757f49b15c5fe70d93fb1f403d93c6d3":
         raise ValueError("Unexpected registration weights")
     options=ort.SessionOptions()
-    options.intra_op_num_threads=3
-    return ort.InferenceSession(weights,options,providers=['CPUExecutionProvider'])
+    options.intra_op_num_threads=1
+    options.enable_cpu_mem_arena=False
+    options.enable_mem_pattern=False
+    return ort.InferenceSession(str(weights),options,providers=['CPUExecutionProvider'])
 
 def prepare(path):
     im=cv.imdecode(np.fromfile(path,dtype=np.uint8),cv.IMREAD_COLOR)
@@ -95,4 +98,3 @@ def confirm_zoom(x,y,wh,sz,source,target,normalize=False):
             if len(np.unique(cells,axis=0))<5 or not (cells==1).all(axis=1).any():return False
         return bool(min(areas)>=.10 and max(areas)>=.20 and ok.sum()>=30 and ok.mean()>=.65)
     return bool(min(areas)>=.08 and max(areas)>=.25 and ok.sum()>=50 and ok.mean()>=.60)
-

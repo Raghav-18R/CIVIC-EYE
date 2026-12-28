@@ -18,11 +18,8 @@ import {
 } from "@prisma/client";
 import sharp from "sharp";
 import { resolve } from "node:path";
-export const folder = resolve(
-  "data",
-  process.env.NODE_ENV === "test" ? "test-media" : "media",
-);
-export const pathFor = (a: EvidenceAsset) => resolve(folder, a.path);
+import { pathFor } from "./storage";
+export {folder,pathFor} from "./storage";
 export const configured = () =>
   Boolean(
     process.env.AI_BASE_URL &&

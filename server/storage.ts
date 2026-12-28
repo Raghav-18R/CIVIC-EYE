@@ -1,0 +1,114 @@
+import { v2 as cloud } from "cloudinary";
+import { type EvidenceAsset } from "@prisma/client";
+import { createHash, randomUUID } from "node:crypto";
+import { mkdir, unlink, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+export const folder = resolve(
+  "data",
+  process.env.NODE_ENV === "test" ? "test-media" : "media",
+);
+export const pathFor = (a: EvidenceAsset) => resolve(folder, a.path);
+export const remote = () => process.env.MEDIA_STORE === "cloudinary";
+const options = { resource_type: "raw", type: "authenticated" } as const;
+const id = (path: string) => "civic-eye/" + path;
+export async function saveMedia(path: string, bytes: Buffer) {
+  if (!remote()) {
+    await mkdir(folder, { recursive: true });
+    return writeFile(resolve(folder, path), bytes, { flag: "wx", mode: 0o600 });
+  }
+  if (bytes.length > 9 * 1024 * 1024)
+    throw Object.assign(Error("Choose a file up to 9 MiB."), { status: 413 });
+  await new Promise<void>((done, reject) => {
+    cloud.uploader
+      .upload_stream(
+        { ...options, public_id: id(path), overwrite: false, timeout: 30000 },
+        (err, result) => {
+          if (
+            err ||
+            !result ||
+            result.public_id !== id(path) ||
+            result.bytes !== bytes.length ||
+            result.type !== "authenticated" ||
+            result.existing
+          )
+            return reject(
+              Object.assign(Error("Private storage unavailable"), {
+                status: 503,
+              }),
+            );
+          done();
+        },
+      )
+      .end(bytes);
+  });
+}
+export async function removeMedia(path: string) {
+  if (!remote()) return unlink(resolve(folder, path));
+  const result = await cloud.uploader.destroy(id(path), {
+    ...options,
+    invalidate: true,
+  });
+  if (!["ok", "not found"].includes(result.result))
+    throw Error("Cloud deletion failed");
+}
+export async function fetchMedia(asset: EvidenceAsset) {
+  const metadata = asset.metadata as { digest: string; bytes: number };
+  if (
+    !Number.isSafeInteger(metadata.bytes) ||
+    metadata.bytes < 1 ||
+    metadata.bytes > 9 * 1024 * 1024
+  )
+    throw Error("Invalid media length");
+  const url = cloud.utils.private_download_url(id(asset.path), "", {
+    ...options,
+    expires_at: Math.floor(Date.now() / 1000) + 90,
+  });
+  const response = await fetch(url, {
+    redirect: "error",
+    signal: AbortSignal.timeout(30000),
+  });
+  if (!response.ok || !response.body)
+    throw Object.assign(Error("Evidence unavailable"), { status: 503 });
+  const data = Buffer.alloc(metadata.bytes);
+  const reader = response.body.getReader();
+  let offset = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (offset + value.length > data.length) {
+      await reader.cancel();
+      throw Error("Oversized media");
+    }
+    data.set(value, offset);
+    offset += value.length;
+  }
+  if (
+    offset !== data.length ||
+    createHash("sha256").update(data).digest("hex") !== metadata.digest
+  )
+    throw Error("Evidence integrity check failed");
+  return data;
+}
+// Each analysis receives private, short-lived copies, independent of concurrent requests.
+export async function withMedia<T>(
+  assets: EvidenceAsset[],
+  run: (files: EvidenceAsset[]) => Promise<T>,
+): Promise<T> {
+  if (!remote()) return run(assets);
+  const copies: EvidenceAsset[] = [];
+  try {
+    await mkdir(folder, { recursive: true, mode: 0o700 });
+    for (const asset of assets) {
+      const file = { ...asset, path: randomUUID() };
+      const bytes = await fetchMedia(asset);
+      copies.push(file);
+      await writeFile(pathFor(file), bytes, { mode: 0o600, flag: "wx" });
+    }
+    return await run(copies);
+  } finally {
+    for (const file of copies)
+      await unlink(pathFor(file)).catch(() =>
+        console.warn("Temporary media cleanup failed"),
+      );
+  }
+}

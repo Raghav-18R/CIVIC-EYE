@@ -1,0 +1,90 @@
+name: civic-eye
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: civic_eye
+      MYSQL_USER: civic
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set a random hexadecimal database password}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Set a separate database administrator password}
+      MYSQL_ROOT_HOST: localhost
+    volumes:
+      - database:/var/lib/mysql
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h127.0.0.1 -ucivic civic_eye -e 'SELECT 1' >/dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+
+  migrate:
+    image: civic-eye:local
+    build: .
+    command: ["npm", "run", "db:deploy"]
+    environment:
+      DATABASE_URL: &db mysql://civic:${DB_PASSWORD}@mysql:3306/civic_eye
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks: [backend]
+
+  app:
+    image: civic-eye:local
+    restart: unless-stopped
+    stop_grace_period: 35s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      NODE_ENV: production
+      DEMO_MODE: "false"
+      DATABASE_URL: *db
+      JWT_SECRET: ${JWT_SECRET:?Set a new production secret}
+      WEB_ORIGIN: https://${SITE_HOST:?Set the public hostname}
+      TRUSTED_PROXY: 172.29.94.2
+      GMAIL_USER: ${GMAIL_USER:?Set the Gmail sender}
+      GMAIL_APP_PASSWORD: ${GMAIL_APP_PASSWORD:?Set a Gmail app password}
+      AI_BASE_URL: ${AI_BASE_URL:-}
+      AI_API_KEY: ${AI_API_KEY:-}
+      AI_VISION_MODEL: ${AI_VISION_MODEL:-}
+      AI_FALLBACK_ENABLED: ${AI_FALLBACK_ENABLED:-false}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_VISION_MODEL: ${GROQ_VISION_MODEL:-}
+      GROQ_AUDIO_MODEL: ${GROQ_AUDIO_MODEL:-}
+    volumes:
+      - media:/app/data/media
+    networks: [frontend, backend]
+
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_HOST: ${SITE_HOST}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy_config:/config
+    networks:
+      frontend:
+        ipv4_address: 172.29.94.2
+
+networks:
+  frontend:
+    ipam:
+      config:
+        - subnet: 172.29.94.0/28
+  backend:
+    internal: true
+volumes:
+  database:
+  media:
+  certificates:
+  caddy_config:

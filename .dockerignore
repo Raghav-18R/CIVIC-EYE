@@ -12,6 +12,7 @@ src/**
 !server
 server/**
 !server/*.ts
+!server/host.mjs
 !server/*.py
 !prisma
 prisma/**
@@ -19,6 +20,6 @@ prisma/**
 !prisma/migrations
 !prisma/migrations/**
 !requirements-vision.txt
-!data
-data/**
-!data/disk.onnx
+!deploy
+deploy/**
+!deploy/model.py

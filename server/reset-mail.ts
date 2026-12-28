@@ -2,7 +2,7 @@ import nodemailer from "nodemailer";
 import { z } from "zod";
 
 type Mailer = {
-  provider: "Gmail" | "Resend";
+  provider: "Gmail" | "Resend" | "Brevo";
   send: (to: string, text: string) => Promise<void>;
 };
 const subject = "Reset your CIVIC EYE password";
@@ -23,6 +23,31 @@ export function gmailTransport(user: string, pass: string) {
 }
 
 export function resetMailer(env = process.env): Mailer | null {
+  if (env.BREVO_API_KEY) {
+    const email = env.RESET_FROM_EMAIL?.trim();
+    if (!email || !z.string().email().safeParse(email).success) return null;
+    return {
+      provider: "Brevo",
+      async send(to, text) {
+        const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+          method: "POST",
+          redirect: "error",
+          signal: AbortSignal.timeout(12000),
+          headers: {
+            "api-key": env.BREVO_API_KEY!,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            sender: { email, name: "CIVIC EYE" },
+            to: [{ email: to }],
+            subject,
+            textContent: text,
+          }),
+        });
+        if (!response.ok) throw Error("Email delivery failed");
+      },
+    };
+  }
   const user = env.GMAIL_USER?.trim(),
     pass = env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
   if (user || pass) {

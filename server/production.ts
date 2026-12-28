@@ -1,5 +1,27 @@
 export function checkDeployment(env: NodeJS.ProcessEnv) {
   if (env.NODE_ENV !== "production") return;
+  if (env.MEDIA_STORE && !["local", "cloudinary"].includes(env.MEDIA_STORE))
+    throw Error("Unknown storage provider");
+  if (
+    env.MEDIA_STORE === "cloudinary" &&
+    !/^cloudinary:\/\/[^:]+:[^@]+@[^/]+/.test(env.CLOUDINARY_URL || "")
+  )
+    throw Error("Missing private cloud storage configuration");
+  if (env.RENDER === "true") {
+    if (
+      env.MEDIA_STORE !== "cloudinary" ||
+      !env.BREVO_API_KEY ||
+      !env.RESET_FROM_EMAIL
+    )
+      throw Error("Render requires persistent media and HTTPS mail");
+    const db = new URL(env.DATABASE_URL || "mysql://localhost");
+    if (
+      db.searchParams.get("sslaccept") !== "strict" ||
+      (!db.hostname.endsWith(".tidbcloud.com") &&
+        !db.searchParams.get("sslcert"))
+    )
+      throw Error("Configure strict database TLS with the database CA");
+  }
   if (
     env.AI_FALLBACK_ENABLED === "true" &&
     env.GROQ_BASE_URL &&

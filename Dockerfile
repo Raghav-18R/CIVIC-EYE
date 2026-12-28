@@ -13,8 +13,10 @@ RUN npm run db:generate
 COPY tsconfig.json vite.config.ts index.html ./
 COPY src ./src
 COPY server ./server
+ARG VITE_CLOUD_MEDIA=false
 RUN npm run build
-COPY data/disk.onnx ./data/disk.onnx
+COPY deploy/model.py ./deploy/model.py
+RUN python deploy/model.py
 RUN python -B -c "import sys; sys.path.insert(0,'server'); from learned import model; model()" && useradd -m -u 10001 civic && install -d -m 700 -o civic /app/data/media
 USER civic
 ENV NODE_ENV=production PORT=8799

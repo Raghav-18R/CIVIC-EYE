@@ -25,7 +25,8 @@ export async function register(
   after: string[],
   masked?: [string[], string[]],
 ) {
-  if (active >= 3) throw Error("Registration busy");
+  if (active >= (process.env.RENDER === "true" ? 1 : 3))
+    throw Error("Registration busy");
   active++;
   try {
     return await new Promise<Registration[][]>((done, reject) => {
@@ -34,10 +35,12 @@ export async function register(
         ["-B", fileURLToPath(new URL("./geometry.py", import.meta.url))],
         {
           windowsHide: true,
-          timeout: 45000,
+          timeout: process.env.RENDER === "true" ? 100000 : 45000,
           maxBuffer: 64000,
           env: {
             PATH: process.env.PATH,
+            OPENBLAS_NUM_THREADS: "1",
+            OMP_NUM_THREADS: "1",
             SystemRoot: process.env.SystemRoot,
             TEMP: process.env.TEMP,
             PYTHONPATH:
