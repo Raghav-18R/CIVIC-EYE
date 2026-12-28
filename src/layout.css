@@ -1,0 +1,129 @@
+﻿@import "tailwindcss/utilities";
+.card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin: 16px 0;
+}
+.grid > * {
+  min-width: 0;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 20px 0;
+}
+.filters select {
+  width: auto;
+}
+.files {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(170px, 100%), 1fr));
+  gap: 10px;
+}
+figure {
+  margin: 10px 0;
+  min-width: 0;
+}
+figure img,
+video,
+audio {
+  max-width: 100%;
+  max-height: 240px;
+  border-radius: 8px;
+}
+figcaption {
+  color: #a3beba;
+  font-size: 12px;
+}
+.frame {
+  overflow: hidden;
+  margin-top: 10px;
+  background: #081314;
+}
+.frame img {
+  object-fit: contain;
+  transform: scale(var(--scale));
+  margin: 0;
+}
+input[type="checkbox"] {
+  width: 1.4em;
+  height: 1.4em;
+  accent-color: #50dcca;
+}
+summary {
+  cursor: pointer;
+  color: #61d8c8;
+}
+:focus-visible {
+  outline: 3px solid #64ead3;
+  outline-offset: 3px;
+}
+button:disabled {
+  opacity: 0.65;
+}
+form[hidden] {
+  display: none;
+}
+.metrics {
+  margin-top: 24px;
+}
+article {
+  border-top: 1px solid #284449;
+  padding: 14px 0;
+}
+@media (max-width: 750px) {
+  header,
+  nav,
+  .row {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 12px;
+  }
+  header {
+    padding: 14px;
+  }
+  input,
+  textarea,
+  select {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .auth > div {
+    max-width: 94vw;
+  }
+  .card {
+    padding: 15px;
+  }
+  .grid {
+    gap: 6px;
+  }
+}
+
+nav a:not(.button) {
+  display: inline-flex;
+}
+.map {
+  isolation: isolate;
+}
+.report-form input,
+.report-form textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.location-fields { margin: 24px 0; padding: 18px; border: 1px solid #294246; border-radius: 10px; background: #102024; }
+.location-fields h3 { margin: 0; font-size: 17px; }
+.location-fields .two { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.location-fields .two label,.location-fields .two input { min-width:0; width:100%; }
+.report-form .location-fields .use-device { display:flex; align-items:center; gap:9px; margin:0; cursor:pointer; font-size:14px; }
+.report-form .use-device input { width:18px; height:18px; margin:0; }
+.location-fields [role=status] { margin:10px 0 0; color:#9adfd6; font-size:13px; }
+.location-fields [role=status]:empty { display:none; }
+.pin-help {font-size:13px;color:#bbced0;margin:14px 0 9px}
+.location-picker {border:1px solid #385459;border-radius:8px;height:clamp(260px,36vh,380px)}
+.location-picker .leaflet-container {cursor:crosshair}
+.issue-pin {filter:drop-shadow(0 2px 3px #0006)}
+.auth .forgot-link { display:block; width:fit-content; margin:-4px 0 20px auto; font-size:14px; }
+.password-help { width:min(440px,90vw); }
+.password-help p { color:#bbced0; overflow-wrap:anywhere; }

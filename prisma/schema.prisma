@@ -1,0 +1,198 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  CITIZEN
+  REVIEWER
+  ADMIN
+}
+
+enum IssueCategory {
+  POTHOLE
+  WASTE
+  STREETLIGHT
+  DRAIN
+  FOOTPATH
+  OTHER
+}
+
+enum IncidentStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  DUPLICATE_LINKED
+  IN_PROGRESS
+  AWAITING_VERIFICATION
+  RESOLVED_VERIFIED
+  RESOLUTION_DISPUTED
+  INCONCLUSIVE
+}
+
+enum EvidenceKind {
+  ORIGINAL
+  FOLLOW_UP
+  REPAIR
+  VIDEO
+  VOICE
+}
+
+enum VerificationOutcome {
+  RESOLVED
+  PARTIALLY_RESOLVED
+  UNRESOLVED
+  INCONCLUSIVE
+}
+
+enum ReviewState {
+  PENDING
+  REVIEWED
+  OVERRIDDEN
+}
+
+model User {
+  id           String             @id @default(cuid())
+  email        String             @unique
+  session      Int                @default(0)
+  passwordHash String
+  name         String
+  role         Role               @default(CITIZEN)
+  createdAt    DateTime           @default(now())
+  reports      CivicReport[]
+  decisions    ReviewerDecision[]
+  auditLogs    AuditLog[]
+}
+
+model CivicReport {
+  id          String               @id @default(cuid())
+  reporterId  String
+  reporter    User                 @relation(fields: [reporterId], references: [id])
+  title       String
+  description String               @db.Text
+  category    IssueCategory
+  latitude    Float
+  longitude   Float
+  status      IncidentStatus       @default(SUBMITTED)
+  createdAt   DateTime             @default(now())
+  updatedAt   DateTime             @updatedAt
+  deletedAt   DateTime?
+  evidence    EvidenceAsset[]
+  links       IncidentReportLink[]
+  analyses    AIAnalysis[]
+
+  @@index([latitude, longitude])
+  @@index([createdAt])
+}
+
+model CivicIncident {
+  id            String                   @id @default(cuid())
+  title         String
+  category      IssueCategory
+  status        IncidentStatus           @default(SUBMITTED)
+  priority      Int                      @default(2)
+  latitude      Float
+  longitude     Float
+  summary       String                   @db.Text
+  archived      Boolean                  @default(false)
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+  links         IncidentReportLink[]
+  verifications ResolutionVerification[]
+  history       IncidentStatusHistory[]
+
+  @@index([status, category])
+  @@index([latitude, longitude])
+}
+
+model EvidenceAsset {
+  id             String                  @id @default(cuid())
+  reportId       String?
+  report         CivicReport?            @relation(fields: [reportId], references: [id])
+  owner          String
+  path           String
+  verificationId String?
+  verification   ResolutionVerification? @relation(fields: [verificationId], references: [id])
+  mimeType       String
+  kind           EvidenceKind
+  createdAt      DateTime                @default(now())
+  metadata       Json?
+}
+
+model IncidentReportLink {
+  id         String        @id @default(cuid())
+  incidentId String
+  incident   CivicIncident @relation(fields: [incidentId], references: [id])
+  reportId   String
+  report     CivicReport   @relation(fields: [reportId], references: [id])
+  score      Float?
+  rejected   Boolean       @default(false)
+  confirmed  Boolean       @default(false)
+  createdAt  DateTime      @default(now())
+
+  @@unique([incidentId, reportId])
+}
+
+model AIAnalysis {
+  id            String      @id @default(cuid())
+  reportId      String
+  report        CivicReport @relation(fields: [reportId], references: [id])
+  provider      String
+  modelVersion  String
+  promptVersion String
+  result        Json
+  createdAt     DateTime    @default(now())
+}
+
+model ResolutionVerification {
+  id              String              @id @default(cuid())
+  incidentId      String
+  incident        CivicIncident       @relation(fields: [incidentId], references: [id])
+  assets          EvidenceAsset[]
+  originals       Json
+  promptVersion   String
+  decision        ReviewerDecision?
+  outcome         VerificationOutcome
+  confidenceLabel String
+  rationale       String              @db.Text
+  limitations     String              @db.Text
+  reviewState     ReviewState         @default(PENDING)
+  modelVersion    String
+  createdAt       DateTime            @default(now())
+}
+
+model IncidentStatusHistory {
+  id         String         @id @default(cuid())
+  incidentId String
+  incident   CivicIncident  @relation(fields: [incidentId], references: [id])
+  status     IncidentStatus
+  note       String?
+  createdAt  DateTime       @default(now())
+}
+
+model ReviewerDecision {
+  id             String                 @id @default(cuid())
+  userId         String
+  user           User                   @relation(fields: [userId], references: [id])
+  verificationId String                 @unique
+  verification   ResolutionVerification @relation(fields: [verificationId], references: [id])
+  outcome        VerificationOutcome
+  rationale      String                 @db.Text
+  createdAt      DateTime               @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id])
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId])
+}
