@@ -2,7 +2,7 @@
 
 ## Current release assessment · civic-11
 
-Supervised pilot only. The [masked report](data/repairs/masked-v11/index.html) covers the 12 of 110 tickets passing the site gate. Six failed local visibility checks. Of the other six, two were suggested resolved, one partial, one unresolved and two inconclusive. This is below the previous four resolved suggestions. No cases were closed. Both Gemini 3.1 Flash-Lite and Groq Qwen served assessments. The providers disagreed about the sidewalk at AHZ9XR across runs. Quota and network failures required retries.
+Supervised pilot only. The masked report (local file `data/repairs/masked-v11/index.html`) covers the 12 of 110 tickets passing the site gate. Six failed local visibility checks. Of the other six, two were suggested resolved, one partial, one unresolved and two inconclusive. This is below the previous four resolved suggestions. No cases were closed. Both Gemini 3.1 Flash-Lite and Groq Qwen served assessments. The providers disagreed about the sidewalk at AHZ9XR across runs. Quota and network failures required retries.
 
 Four reversed historical controls all returned inconclusive, including one blocked locally. Both full and partial suggestions now require agreement from a second evaluation without chronology. Full restoration requires low uncertainty. A medium-uncertainty order check can support a partial pothole finding only when both evaluations agree on partial work and closely aligned pixels show both remaining and filled areas. This final partial-only refinement was unit tested after the field run. No independent inspection labels are available. Before deployment, compare against the previous release on new, independently adjudicated sites with unresolved and partial examples, including changes in viewpoint, weather and time of day. Report coverage and false resolutions separately.
 
@@ -12,7 +12,7 @@ For authorized reruns only, use the reviewed masked-v11 files with the pinned ma
 
 ## Historical assessment · civic-9
 
-[Masked results](data/repairs/masked-v9/index.html) from Gemini 3.1 Flash-Lite include four resolved suggestions, one partial and seven inconclusive among twelve site matches. Six pairs were withheld locally. Two failed provider requests succeeded on retry across the forward and reverse runs. The four reversed controls yielded two partial and two inconclusive results, including one local rejection and one order-check rejection. Partial suggestions in reversed cases are a known error. The target of eleven reliable repairs was not met. Use `--resume` with an interrupted Flash-Lite test to retain completed provider assessments.
+Masked results (local file `data/repairs/masked-v9/index.html`) from Gemini 3.1 Flash-Lite include four resolved suggestions, one partial and seven inconclusive among twelve site matches. Six pairs were withheld locally. Two failed provider requests succeeded on retry across the forward and reverse runs. The four reversed controls yielded two partial and two inconclusive results, including one local rejection and one order-check rejection. Partial suggestions in reversed cases are a known error. The target of eleven reliable repairs was not met. Use `--resume` with an interrupted Flash-Lite test to retain completed provider assessments.
 
 Use for supervised pilots only. The 110 tickets have no independent inspection labels. Twelve cleared local site matching. A site match does not establish repair. Versions below are historical results on the same sample, so changes cannot be interpreted as independent validation.
 
@@ -30,7 +30,7 @@ The civic-9 experiment disabled backup and used Gemini 3.1 Flash-Lite.
 
 [Bangkok Traffy Fondue](https://share.traffy.in.th/teamchadchart) provides reporter images and follow-ups linked by ticket in the [public feed](https://publicapi.traffy.in.th/share/teamchadchart/search). Of 190 completed-ticket candidates screened in the targeted search, 110 repair-related tickets were selected. Images include resurfacing, footpaths, drains, repairs underway and changes of viewpoint. Thai keyword grouping assigned 95 to roads and 15 to footpaths or drains. These categories are approximate. Completed status is not a ground truth repair label. Some photographs may show different parts of the same street. Hash checks establish distinct image files, not unique physical sites.
 
-The original images were resized to a maximum dimension of 720 pixels and re-encoded without EXIF. The alignment benchmark ran locally. A separate authorized evaluation sent only the reviewed masked copies described below. Use the private local [photo review](data/repairs/index.html). The source URLs, ticket IDs, digests and split are in data/repairs/selected.json. Treat all images and source links as potentially identifying. Keep data outside public hosting and shared sync, and remove it when the evaluation ends. This is third-party material with no assumed redistribution permission.
+The original images were resized to a maximum dimension of 720 pixels and re-encoded without EXIF. The alignment benchmark ran locally. A separate authorized evaluation sent only the reviewed masked copies described below. Use the private local photo review (local file `data/repairs/index.html`). The source URLs, ticket IDs, digests and split are in data/repairs/selected.json. Treat all images and source links as potentially identifying. Keep data outside public hosting and shared sync, and remove it when the evaluation ends. This is third-party material with no assumed redistribution permission.
 
 ### Local alignment results
 
@@ -75,7 +75,7 @@ Use npm run test:repairs for a full recomputation. With the reviewed local files
 
 ## Historical masked repair evaluation · civic-7
 
-[Open the masked assessment report](data/repairs/masked/index.html). The 110 local comparisons produced 12 site matches. An authorized evaluation of those 12 used per-image opaque masks covering people, plates and identifying details. The test verifies the reviewed manifest and file hashes before sending. The original files are used only for local geometry. This masking recipe is specific to this evaluation and does not automatically anonymize new citizen uploads.
+Open the masked assessment report (local file `data/repairs/masked/index.html`). The 110 local comparisons produced 12 site matches. An authorized evaluation of those 12 used per-image opaque masks covering people, plates and identifying details. The test verifies the reviewed manifest and file hashes before sending. The original files are used only for local geometry. This masking recipe is specific to this evaluation and does not automatically anonymize new citizen uploads.
 
 One follow-up was completely obscured, so it was withheld. Gemini 3.1 Flash-Lite provided 11 recommendations on masked pairs using a temporary model override. It returned eight resolved, two partially resolved and one unresolved. Groq independently returned resolved for the first pair. The two providers encountered quota limits on other requests. The application defaults were unchanged.
 

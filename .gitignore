@@ -10,3 +10,15 @@ node_modules/
 dist/
 *.tsbuildinfo
 *.log
+
+# Local secrets, database exports and private keys
+*.pem
+*.key
+*.p12
+*.pfx
+*.sql.gz
+*.dump
+*.local
+*.sqlite*
+*.sql
+!prisma/migrations/**/migration.sql

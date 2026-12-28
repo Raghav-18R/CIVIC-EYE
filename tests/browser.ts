@@ -103,8 +103,6 @@ const browser = await chromium.launch({
   args: [
     "--use-fake-device-for-media-stream",
     "--use-fake-ui-for-media-stream",
-    "--use-file-for-fake-audio-capture=" +
-      resolve("data/fixtures/music-7s-4421d8c641fa.wav"),
   ],
 });
 try {
