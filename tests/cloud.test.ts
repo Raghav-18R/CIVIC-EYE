@@ -34,18 +34,25 @@ const asset: EvidenceAsset = {
 };
 it("limits private uploads and disallows overwrite", async () => {
   vi.stubEnv("MEDIA_STORE", "cloudinary");
-  const upload = vi.spyOn(cloud.uploader, "upload_stream").mockImplementation(((
-    opts: any,
-    cb: any,
-  ) => ({
-    end: (b: Buffer) => cb(null, { ...opts, bytes: b.length }),
-  })) as any);
+  cloud.config({ cloud_name: "example", api_key: "test", api_secret: "test" });
+  const upload = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({
+        public_id: "civic-eye/sample",
+        type: "authenticated",
+        bytes: bytes.length,
+      }),
+    )
+    .mockResolvedValueOnce(Response.json({ type: "upload" }, { status: 403 }));
+  vi.stubGlobal("fetch", upload);
   await saveMedia("sample", bytes);
-  expect(upload.mock.calls[0][0]).toMatchObject({
-    type: "authenticated",
-    resource_type: "raw",
-    overwrite: false,
-  });
+  const [url, request] = upload.mock.calls[0];
+  expect(url).toBe("https://api.cloudinary.com/v1_1/example/raw/upload");
+  expect(request.body.get("type")).toBe("authenticated");
+  expect(request.body.get("overwrite")).toBe("false");
+  expect(request.body.has("signature")).toBe(true);
+  await expect(saveMedia("bad", bytes)).rejects.toMatchObject({ status: 503 });
   await expect(
     saveMedia("bad", Buffer.alloc(10 * 1024 * 1024)),
   ).rejects.toMatchObject({ status: 413 });

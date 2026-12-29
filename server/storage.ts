@@ -18,39 +18,53 @@ export async function saveMedia(path: string, bytes: Buffer) {
   }
   if (bytes.length > 9 * 1024 * 1024)
     throw Object.assign(Error("Choose a file up to 9 MiB."), { status: 413 });
-  await new Promise<void>((done, reject) => {
-    cloud.uploader
-      .upload_stream(
-        { ...options, public_id: id(path), overwrite: false, timeout: 30000 },
-        (err, result) => {
-          if (
-            err ||
-            !result ||
-            result.public_id !== id(path) ||
-            result.bytes !== bytes.length ||
-            result.type !== "authenticated" ||
-            result.existing
-          ) {
-            console.error("Storage upload failed", {
-              code: err?.http_code,
-              detail: err?.message?.split(/[:<>?=]/)[0].replace(/[^a-zA-Z ]|[a-zA-Z]{19,}/g, "").slice(0,110),
-              reason: err?.message?.match(/invalid signature|invalid api_key|unknown api key|invalid cloud name|not allowed|disabled|unsupported|invalid public_id|missing required parameter|invalid extension|invalid resource type|timeout/i)?.[0],
-              idMatches: result?.public_id === id(path),
-              bytesMatch: result?.bytes === bytes.length,
-              authenticated: result?.type === "authenticated",
-              existing: Boolean(result?.existing),
-            });
-            return reject(
-              Object.assign(Error("Private storage unavailable"), {
-                status: 503,
-              }),
-            );
-          }
-          done();
-        },
-      )
-      .end(bytes);
-  });
+  const config = cloud.config();
+  const params = {
+    timestamp: String(Math.floor(Date.now() / 1000)),
+    type: options.type,
+    public_id: id(path),
+    overwrite: "false",
+  };
+  const form = new FormData();
+  for (const [k, v] of Object.entries(params)) form.set(k, v);
+  form.set("api_key", config.api_key!);
+  form.set(
+    "signature",
+    cloud.utils.api_sign_request(params, config.api_secret!),
+  );
+  form.set("file", new Blob([new Uint8Array(bytes)]), "evidence.bin");
+  const response = await fetch(
+    "https://api.cloudinary.com/v1_1/" +
+      encodeURIComponent(config.cloud_name!) +
+      "/raw/upload",
+    {
+      method: "POST",
+      body: form,
+      redirect: "error",
+      signal: AbortSignal.timeout(30000),
+    },
+  );
+  const result = await response.json().catch(() => null);
+  if (
+    !response.ok ||
+    !result ||
+    result.public_id !== id(path) ||
+    result.bytes !== bytes.length ||
+    result.type !== options.type ||
+    result.existing
+  ) {
+    const message = String(result?.error?.message || "");
+    console.error(
+      "Storage upload failed",
+      response.status,
+      result
+        ? message.match(
+            /invalid signature|invalid api_key|unknown api key|invalid cloud name|not allowed|disabled|unsupported|invalid public_id|missing required parameter|invalid extension|invalid resource type|timeout|blocked|not enabled|restricted|access denied|untrusted|not permitted|not supported|not authorized|not approved|suspended|not active|not available|not valid|forbidden/i,
+          )?.[0] || "unexpected response"
+        : "non-JSON",
+    );
+    throw Object.assign(Error("Private storage unavailable"), { status: 503 });
+  }
 }
 export async function removeMedia(path: string) {
   if (!remote()) return unlink(resolve(folder, path));
