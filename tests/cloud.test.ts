@@ -62,6 +62,32 @@ it("limits private uploads and disallows overwrite", async () => {
   await removeMedia("sample");
   expect(destroy.mock.calls[0][0]).toBe("civic-eye/sample");
 });
+it.each([
+  ["png", "raw"],
+  ["jpg", "raw"],
+  ["webm", "raw"],
+  ["wav", "raw"],
+  ["mp4", "raw"],
+])("keeps %s evidence authenticated", async (ext, kind) => {
+  vi.stubEnv("MEDIA_STORE", "cloudinary");
+  cloud.config({ cloud_name: "example", api_key: "test", api_secret: "test" });
+  const path = "fixture." + ext;
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({
+        public_id: "civic-eye/" + path,
+        type: "authenticated",
+        bytes: bytes.length,
+      }),
+    )
+    .mockResolvedValueOnce(new Response(bytes));
+  vi.stubGlobal("fetch", request);
+  await saveMedia(path, bytes);
+  expect(request.mock.calls[0][0]).toContain("/" + kind + "/upload");
+  expect(await fetchMedia({ ...asset, path })).toEqual(bytes);
+  expect(request.mock.calls[1][0]).toContain("/" + kind + "/authenticated/s--");
+});
 it("restores evidence, checks digest and discards analysis files even on failure", async () => {
   vi.stubEnv("MEDIA_STORE", "cloudinary");
   cloud.config({ cloud_name: "example", api_key: "test", api_secret: "test" });
@@ -120,3 +146,4 @@ it("requires durable storage and strict database TLS on Render", () => {
     checkDeployment({ ...env, DATABASE_URL: "mysql://example.org/defaultdb" }),
   ).toThrow();
 });
+
