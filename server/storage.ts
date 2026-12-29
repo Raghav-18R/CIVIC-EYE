@@ -33,6 +33,7 @@ export async function saveMedia(path: string, bytes: Buffer) {
           ) {
             console.error("Storage upload failed", {
               code: err?.http_code,
+              detail: err?.message?.split(/[:<>?=]/)[0].replace(/[^a-zA-Z ]|[a-zA-Z]{19,}/g, "").slice(0,110),
               reason: err?.message?.match(/invalid signature|invalid api_key|unknown api key|invalid cloud name|not allowed|disabled|unsupported|invalid public_id|missing required parameter|invalid extension|invalid resource type|timeout/i)?.[0],
               idMatches: result?.public_id === id(path),
               bytesMatch: result?.bytes === bytes.length,
