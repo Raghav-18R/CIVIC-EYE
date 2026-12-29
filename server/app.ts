@@ -350,7 +350,7 @@ app.post(
         b.length > 44)
     ))
       return fail(400, "Unsupported media");
-    const path = randomUUID();
+    const path = randomUUID() + (remote() ? "." + mimeType.split("/")[1].replace("jpeg","jpg") : "");
     await saveMedia(path, b);
     const asset = await db.evidenceAsset
       .create({

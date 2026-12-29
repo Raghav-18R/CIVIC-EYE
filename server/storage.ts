@@ -11,6 +11,7 @@ export const pathFor = (a: EvidenceAsset) => resolve(folder, a.path);
 export const remote = () => process.env.MEDIA_STORE === "cloudinary";
 const options = { resource_type: "raw", type: "authenticated" } as const;
 const id = (path: string) => "civic-eye/" + path;
+const resource = (path:string) => /\.(jpg|png|webp)$/.test(path) ? "image" : /\.(mp4|webm|wav)$/.test(path) ? "video" : "raw";
 export async function saveMedia(path: string, bytes: Buffer) {
   if (!remote()) {
     await mkdir(folder, { recursive: true });
@@ -32,11 +33,11 @@ export async function saveMedia(path: string, bytes: Buffer) {
     "signature",
     cloud.utils.api_sign_request(params, config.api_secret!),
   );
-  form.set("file", new Blob([new Uint8Array(bytes)]), "evidence.bin");
+  form.set("file", new Blob([new Uint8Array(bytes)]), path);
   const response = await fetch(
     "https://api.cloudinary.com/v1_1/" +
       encodeURIComponent(config.cloud_name!) +
-      "/raw/upload",
+      "/" + resource(path) + "/upload",
     {
       method: "POST",
       body: form,
@@ -57,6 +58,7 @@ export async function saveMedia(path: string, bytes: Buffer) {
     console.error(
       "Storage upload failed",
       response.status,
+      message.replace(/[^a-zA-Z ]+/g," ").split(" ").filter((w:string)=>/^(file|format|type|is|not|allowed|upload|unsupported|resource|authenticated|public|id|invalid|name|raw|video|image|for|this|account|cloud|extension|denied|access|restricted|unsigned|signed|preset|folder|mode|asset|enabled|blocked|disabled|png|jpg|bin|parameter|key|api|signature|security|policy|plan|on|your|delivery|to|with)$/i.test(w)).join(" ").slice(0,160),
       result
         ? message.match(
             /invalid signature|invalid api_key|unknown api key|invalid cloud name|not allowed|disabled|unsupported|invalid public_id|missing required parameter|invalid extension|invalid resource type|timeout|blocked|not enabled|restricted|access denied|untrusted|not permitted|not supported|not authorized|not approved|suspended|not active|not available|not valid|forbidden/i,
@@ -70,6 +72,7 @@ export async function removeMedia(path: string) {
   if (!remote()) return unlink(resolve(folder, path));
   const result = await cloud.uploader.destroy(id(path), {
     ...options,
+    resource_type: resource(path),
     invalidate: true,
   });
   if (!["ok", "not found"].includes(result.result))
@@ -83,7 +86,9 @@ export async function fetchMedia(asset: EvidenceAsset) {
     metadata.bytes > 9 * 1024 * 1024
   )
     throw Error("Invalid media length");
-  const url = cloud.utils.private_download_url(id(asset.path), "", {
+  const url = resource(asset.path)!=="raw" ? cloud.url(id(asset.path),{
+    resource_type:resource(asset.path), type:"authenticated",secure:true,sign_url:true
+  }) : cloud.utils.private_download_url(id(asset.path), "", {
     ...options,
     expires_at: Math.floor(Date.now() / 1000) + 90,
   });
