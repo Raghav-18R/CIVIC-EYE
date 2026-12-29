@@ -51,6 +51,7 @@ it("limits private uploads and disallows overwrite", async () => {
   expect(url).toBe("https://api.cloudinary.com/v1_1/example/raw/upload");
   expect(request.body.get("type")).toBe("authenticated");
   expect(request.body.get("overwrite")).toBe("false");
+  expect(request.body.get("asset_folder")).toBe("civic-eye");
   expect(request.body.has("signature")).toBe(true);
   await expect(saveMedia("bad", bytes)).rejects.toMatchObject({ status: 503 });
   await expect(
@@ -146,4 +147,3 @@ it("requires durable storage and strict database TLS on Render", () => {
     checkDeployment({ ...env, DATABASE_URL: "mysql://example.org/defaultdb" }),
   ).toThrow();
 });
-

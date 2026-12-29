@@ -23,6 +23,7 @@ export async function saveMedia(path: string, bytes: Buffer) {
     timestamp: String(Math.floor(Date.now() / 1000)),
     type: options.type,
     public_id: id(path),
+    asset_folder: "civic-eye",
     overwrite: "false",
   };
   const form = new FormData();
@@ -55,26 +56,7 @@ export async function saveMedia(path: string, bytes: Buffer) {
     result.type !== options.type ||
     result.existing
   ) {
-    const message = String(result?.error?.message || "");
-    console.error(
-      "Storage upload failed",
-      response.status,
-      message
-        .replace(/[^a-zA-Z ]+/g, " ")
-        .split(" ")
-        .filter((w: string) =>
-          /^(uploads|from|request|requests|origin|server|ip|address|are|forbidden|please|contact|support|permission|permissions|only|can|be|configured|of|by|user|administrator|settings|requires|your|has|been|trusted|must|using|environment|product|free|api|keys|files|in|and|as|file|format|type|is|not|allowed|upload|unsupported|resource|authenticated|public|id|invalid|name|raw|video|image|for|this|account|cloud|extension|denied|access|restricted|unsigned|signed|preset|folder|mode|asset|enabled|blocked|disabled|png|jpg|bin|parameter|key|api|signature|security|policy|plan|on|your|delivery|to|with)$/i.test(
-            w,
-          ),
-        )
-        .join(" ")
-        .slice(0, 160),
-      result
-        ? message.match(
-            /invalid signature|invalid api_key|unknown api key|invalid cloud name|not allowed|disabled|unsupported|invalid public_id|missing required parameter|invalid extension|invalid resource type|timeout|blocked|not enabled|restricted|access denied|untrusted|not permitted|not supported|not authorized|not approved|suspended|not active|not available|not valid|forbidden/i,
-          )?.[0] || "unexpected response"
-        : "non-JSON",
-    );
+    console.error("Storage upload failed", response.status);
     throw Object.assign(Error("Private storage unavailable"), { status: 503 });
   }
 }
@@ -96,18 +78,17 @@ export async function fetchMedia(asset: EvidenceAsset) {
     metadata.bytes > 9 * 1024 * 1024
   )
     throw Error("Invalid media length");
-  const url =
-    asset.path.includes(".")
-      ? cloud.url(id(asset.path), {
-          resource_type: options.resource_type,
-          type: "authenticated",
-          secure: true,
-          sign_url: true,
-        })
-      : cloud.utils.private_download_url(id(asset.path), "", {
-          ...options,
-          expires_at: Math.floor(Date.now() / 1000) + 90,
-        });
+  const url = asset.path.includes(".")
+    ? cloud.url(id(asset.path), {
+        resource_type: options.resource_type,
+        type: "authenticated",
+        secure: true,
+        sign_url: true,
+      })
+    : cloud.utils.private_download_url(id(asset.path), "", {
+        ...options,
+        expires_at: Math.floor(Date.now() / 1000) + 90,
+      });
   const response = await fetch(url, {
     redirect: "error",
     signal: AbortSignal.timeout(30000),
@@ -157,4 +138,3 @@ export async function withMedia<T>(
       );
   }
 }
-
