@@ -30,12 +30,21 @@ export async function saveMedia(path: string, bytes: Buffer) {
             result.bytes !== bytes.length ||
             result.type !== "authenticated" ||
             result.existing
-          )
+          ) {
+            console.error("Storage upload failed", {
+              code: err?.http_code,
+              reason: err?.message?.match(/invalid signature|invalid api_key|unknown api key|invalid cloud name|not allowed|disabled|unsupported|invalid public_id|missing required parameter|invalid extension|invalid resource type|timeout/i)?.[0],
+              idMatches: result?.public_id === id(path),
+              bytesMatch: result?.bytes === bytes.length,
+              authenticated: result?.type === "authenticated",
+              existing: Boolean(result?.existing),
+            });
             return reject(
               Object.assign(Error("Private storage unavailable"), {
                 status: 503,
               }),
             );
+          }
           done();
         },
       )
