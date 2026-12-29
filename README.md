@@ -68,3 +68,15 @@ Prepare a separate local database ending in `_test` and generate the fixtures as
 | `npm run build` then `npm run test:release` | Production assets, routes, readiness and access checks |
 
 The full application requires a server, MySQL and persistent media storage. Follow the [deployment checklist](DEPLOYMENT.md) before accepting public reports. Keep the development server and demo accounts private.
+<!-- Production onboarding -->
+### Private launch checks
+
+Set `REVIEWER_EMAIL` before opening registration. Production creates the reviewer once.
+Use Forgot password to choose a password. Startup refuses to promote an existing citizen.
+An optional `INITIAL_REVIEWER_HASH` accepts a cost-12 bcrypt hash for initial testing only.
+Clear it after provisioning. Changing it never resets an existing account.
+
+Set a random `REGISTRATION_INVITE` during launch testing. Only registration requests
+with the matching `X-Registration-Invite` header will succeed. Keep it server-side.
+Remove it and redeploy to open public registration after testing recovery and uploads.
+

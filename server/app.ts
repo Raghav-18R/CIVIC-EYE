@@ -207,6 +207,8 @@ app.post(
 app.post(
   "/api/auth/register",
   run(async (r, s) => {
+    if (process.env.REGISTRATION_INVITE && r.get("X-Registration-Invite") !== process.env.REGISTRATION_INVITE)
+      return fail(503, "Registration is temporarily closed for launch checks.");
     const { password, ...fields } = login
       .extend({ name: z.string().trim().min(2).max(80) })
       .parse(r.body);

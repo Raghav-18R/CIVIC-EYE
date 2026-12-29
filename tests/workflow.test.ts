@@ -66,6 +66,14 @@ async function upload(token: string, color: string) {
   );
   return (await req("/evidence", token, form, color ? 201 : 400)).id;
 }
+it("blocks public registration during private launch checks", async () => {
+  vi.stubEnv("REGISTRATION_INVITE", randomUUID());
+  try {
+    await req("/auth/register", "", {}, 503);
+  } finally {
+    vi.unstubAllEnvs();
+  }
+});
 it("checks privacy, grouping, human override, status propagation, challenge and revocation", async () => {
   const a = await account(),
     b = await account(),

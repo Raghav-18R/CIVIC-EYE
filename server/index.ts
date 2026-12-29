@@ -4,6 +4,9 @@ import { register } from "./registration";
 import { access, constants, mkdir } from "node:fs/promises";
 import { folder } from "./intelligence";
 import { resetMailer } from "./reset-mail";
+import { z } from "zod";
+import { randomBytes } from "node:crypto";
+import bcrypt from "bcryptjs";
 if (process.env.RENDER === "true")
   process.env.WEB_ORIGIN ||= process.env.RENDER_EXTERNAL_URL;
 checkDeployment(process.env);
@@ -18,6 +21,29 @@ if (process.env.NODE_ENV === "production") {
     await db.user.count({ where: { email: { endsWith: "@demo.civic.eye" } } })
   )
     throw Error("Use a clean production database without demo users");
+  if (process.env.REVIEWER_EMAIL) {
+    const email = z
+      .string()
+      .email()
+      .max(180)
+      .toLowerCase()
+      .parse(process.env.REVIEWER_EMAIL);
+    const existing = await db.user.findUnique({ where: { email } });
+    if (existing?.role === "CITIZEN")
+      throw Error("Reviewer address already belongs to a citizen");
+    if (!existing) {
+      // First sign-in normally uses email recovery. Never reset an existing account.
+      const passwordHash = process.env.INITIAL_REVIEWER_HASH
+        ? z
+            .string()
+            .regex(/^\$2[aby]\$12\$[./A-Za-z0-9]{53}$/)
+            .parse(process.env.INITIAL_REVIEWER_HASH)
+        : await bcrypt.hash(randomBytes(32).toString("hex"), 12);
+      await db.user.create({
+        data: { email, name: "Civic Reviewer", role: "REVIEWER", passwordHash },
+      });
+    }
+  }
 }
 await db.$connect();
 setInterval(
