@@ -44,6 +44,35 @@ if (process.env.NODE_ENV === "production") {
       });
     }
   }
+  if (process.env.ARCHIVE_LAUNCH_INCIDENT) {
+    const id = z.string().cuid().parse(process.env.ARCHIVE_LAUNCH_INCIDENT);
+    await db.$transaction(async (tx) => {
+      const { count } = await tx.civicIncident.updateMany({
+        where: {
+          id,
+          archived: false,
+          title: "Synthetic launch test",
+          latitude: 0,
+          longitude: 0,
+          links: {
+            some: { confirmed: true },
+            every: {
+              report: { reporter: { email: { endsWith: "@example.invalid" } } },
+            },
+          },
+        },
+        data: { archived: true },
+      });
+      if (count)
+        await tx.auditLog.create({
+          data: {
+            entityId: id,
+            entityType: "CivicIncident",
+            action: "Archived synthetic launch test",
+          },
+        });
+    });
+  }
 }
 await db.$connect();
 setInterval(
